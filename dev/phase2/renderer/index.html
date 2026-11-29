@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:; connect-src 'self'">
+  <title>نظام نواقص بلبع</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <img class="brand-logo" src="assets/logo.jpg" alt="نواقص بلبع">
+        </div>
+        <div class="brand-text">
+          <div class="brand-title">نواقص بلبع</div>
+          <div class="brand-sub">نظام إدارة النواقص</div>
+        </div>
+      </div>
+
+      <nav class="nav" id="nav">
+        <button class="nav-item active" data-view="dashboard" type="button">
+          <span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg></span>
+          <span>الرئيسية</span>
+        </button>
+        <button class="nav-item" data-view="schedules" type="button">
+          <span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/></svg></span>
+          <span>جداول الفروع</span>
+        </button>
+        <button class="nav-item" data-view="prepare" type="button">
+          <span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 18v-6"/><path d="M9 15h6"/></svg></span>
+          <span>تجهيز الطلبية</span>
+        </button>
+        <button class="nav-item" data-view="results" type="button">
+          <span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg></span>
+          <span>النتائج</span>
+          <span class="nav-badge" id="navResultBadge" hidden>0</span>
+        </button>
+        <button class="nav-item" data-view="comparison" type="button">
+          <span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16"/><path d="M20 4v16"/><path d="M8 9h4"/><path d="M12 15h4"/><path d="M8 9l4 6"/></svg></span>
+          <span>مقارنة الفروع</span>
+        </button>
+        <button class="nav-item" data-view="about" type="button">
+          <span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span>
+          <span>حول البرنامج</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <span class="dot"></span>
+        <span id="ver">—</span>
+      </div>
+    </aside>
+
+    <!-- Main content -->
+    <div class="content">
+      <header class="topbar">
+        <div class="topbar-title">
+          <img class="topbar-logo" src="assets/balbaa-logo.png" alt="Balba'a Auto Order System">
+          <div class="topbar-text">
+            <h1 id="pageTitle">الرئيسية</h1>
+            <p id="pageSub" class="page-sub">نظرة عامة على حالة النواقص والطلبية</p>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span class="branch-chip" id="branchChip" hidden>
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/></svg>
+            <span id="branchChipText"></span>
+          </span>
+        </div>
+      </header>
+
+      <div class="views">
+        <!-- ============ DASHBOARD ============ -->
+        <section class="view active" id="view-dashboard">
+          <div class="card qa-card">
+            <div class="card-head"><h2>إجراءات سريعة</h2></div>
+            <div class="qa-grid">
+              <button class="qa-btn" data-qa="new" type="button"><span class="qa-ico">＋</span><span class="qa-text"><span class="qa-label">إنشاء طلب جديد</span><span class="qa-sub">ابدأ من جديد</span></span></button>
+              <button class="qa-btn" data-qa="choose" type="button"><span class="qa-ico">↑</span><span class="qa-text"><span class="qa-label">اختيار ملفات الإدخال</span><span class="qa-sub">تحميل ملفات الفرع</span></span></button>
+              <button class="qa-btn" data-qa="results" type="button"><span class="qa-ico">▤</span><span class="qa-text"><span class="qa-label">عرض النتائج</span><span class="qa-sub">ملخص الطلبية</span></span></button>
+              <button class="qa-btn" data-qa="download" type="button"><span class="qa-ico">↓</span><span class="qa-text"><span class="qa-label">تنزيل ملف Excel</span><span class="qa-sub">حفظ النواقص</span></span></button>
+              <button class="qa-btn" data-qa="schedules" type="button"><span class="qa-ico">▦</span><span class="qa-text"><span class="qa-label">جداول الفروع</span><span class="qa-sub">دورة كل فرع</span></span></button>
+            </div>
+          </div>
+
+          <div id="dashEmpty" class="empty">
+            <div class="empty-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg></div>
+            <h2>لا توجد بيانات بعد</h2>
+            <p>ابدأ بتجهيز الطلبية من اختيار ملفات التصدير ثم حساب النواقص.</p>
+            <button class="btn primary" data-goto="prepare" type="button">الانتقال إلى تجهيز الطلبية</button>
+          </div>
+
+          <div id="dashContent" hidden>
+            <div class="kpi-grid dash-kpis">
+              <div class="kpi">
+                <div class="kpi-label">إجمالي الأصناف</div>
+                <div class="kpi-num" id="sumTotal">0</div>
+                <div class="kpi-foot">صنف في ملف النواقص</div>
+                <div class="kpi-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-label">الأصناف المطلوبة</div>
+                <div class="kpi-num" id="sumReq">0</div>
+                <div class="kpi-foot" id="sumReqFoot">من 0 صنف</div>
+                <div class="kpi-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-label">إجمالي الكمية المطلوبة</div>
+                <div class="kpi-num" id="sumQty">0</div>
+                <div class="kpi-foot">صندوق / وحدة</div>
+                <div class="kpi-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></div>
+              </div>
+              <div class="kpi kpi-value">
+                <div class="kpi-label">إجمالي القيمة المالية</div>
+                <div class="kpi-num" id="sumValue">0</div>
+                <div class="kpi-foot">ج.م</div>
+                <div class="kpi-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-label">عدد الفئات</div>
+                <div class="kpi-num" id="sumCats">0</div>
+                <div class="kpi-foot" id="sumCatsFoot">فئات الطلبية</div>
+                <div class="kpi-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 9 5-9 5-9-5 9-5z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/></svg></div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-label">حالة اكتمال البيانات</div>
+                <div class="kpi-num kpi-status" id="sumComplete">—</div>
+                <div class="kpi-foot" id="sumCompleteFoot">—</div>
+                <div class="kpi-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 5v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V5z"/><path d="m9 12 2 2 4-4"/></svg></div>
+              </div>
+            </div>
+
+            <div class="dash-grid">
+              <div class="card">
+                <div class="card-head"><h2>توزيع القيمة المالية</h2></div>
+                <div class="donut-wrap">
+                  <div class="donut" id="valueDonut"><div class="donut-hole"><span class="donut-total" id="valueDonutTotal">0</span><span class="donut-cap">ج.م</span></div></div>
+                  <div class="donut-legend" id="valueLegend"></div>
+                </div>
+              </div>
+              <div class="card">
+                <div class="card-head"><h2>مقارنة الكميات بين الفئات</h2></div>
+                <div class="qty-bars" id="qtyBars"></div>
+              </div>
+              <div class="card">
+                <div class="card-head"><h2>اكتمال البيانات</h2></div>
+                <div class="donut-wrap">
+                  <div class="donut small" id="compRing"><div class="donut-hole"><span class="donut-total" id="compPct">0%</span></div></div>
+                  <div class="comp-info"><div class="comp-label" id="compLabel">—</div><div class="comp-sub" id="compSub">—</div></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="dash-grid two">
+              <div class="card">
+                <div class="card-head"><h2>نظرة تحليلية</h2></div>
+                <div class="insights" id="insightsList"></div>
+              </div>
+              <div class="card fin-card">
+                <div class="card-head">
+                  <h2>القيمة المالية للطلبية</h2>
+                  <div id="finBadge" class="badge badge-ok">مكتمل</div>
+                </div>
+                <div class="fin-total">
+                  <span class="fin-total-label">إجمالي الطلبية</span>
+                  <span class="fin-total-value" id="finTotalValue">0 ج.م</span>
+                </div>
+                <div id="finMissing" class="fin-missing" hidden></div>
+                <div class="fin-cats" id="finCats"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card activity-card">
+            <div class="card-head"><h2>النشاط الأخير</h2><span class="muted" id="activityHint">سجل الجلسة الحالية</span></div>
+            <div id="activityList"></div>
+          </div>
+        </section>
+
+        <!-- ============ PREPARE ============ -->
+        <section class="view" id="view-prepare">
+          <div class="prep-head">
+            <div class="prep-title">
+              <h2>إعداد ملفات Excel</h2>
+              <p class="muted">أرفق ملفات الفروع لتجهيز البيانات ومعالجة النواقص.</p>
+            </div>
+            <div class="prep-stats">
+              <div class="prep-stat"><span class="ps-num" id="prepSelected">0</span><span class="ps-lab">ملفات مختارة</span></div>
+              <div class="prep-stat"><span class="ps-num" id="prepRemaining">9</span><span class="ps-lab">مطلوبة متبقية</span></div>
+              <div class="prep-ring">
+                <div class="donut small" id="prepRing"><div class="donut-hole"><span class="donut-total" id="prepPct">0%</span></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="prep-toolbar">
+            <div class="prep-toolbar-actions">
+              <button class="btn primary" id="chooseBtn" type="button">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                اختيار الكل
+              </button>
+              <button class="btn ghost" id="clearBtn" type="button" disabled>
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+                مسح الكل
+              </button>
+            </div>
+            <div class="prep-progress">
+              <span class="prep-prog-text" id="completeText">لم يتم اختيار ملفات</span>
+              <div class="track"><div class="track-fill" id="completeFill"></div></div>
+            </div>
+          </div>
+
+          <div class="drop-grid" id="slotGrid"></div>
+          <div class="unk" id="unk" hidden></div>
+
+          <div class="card">
+            <div class="card-head"><h2>إعدادات الحساب</h2></div>
+            <div class="options">
+              <label class="field">مدة التعويض (يوم)
+                <input id="days" type="number" value="30" min="1" max="120" step="1">
+              </label>
+              <label class="toggle"><input id="pc" type="checkbox" checked><span class="tg"></span> احتساب مبيعات الشهر الحالي حتى تاريخه</label>
+              <label class="toggle"><input id="cs" type="checkbox" checked><span class="tg"></span> توزيع أصناف مستحضرات التجميل</label>
+              <label class="toggle"><input id="reasonCols" type="checkbox" checked><span class="tg"></span> إضافة عمود السبب</label>
+            </div>
+            <div class="stepper" id="stepper">
+              <div class="step" data-step="0"><span class="step-dot"></span><span class="step-label">اختيار الملفات</span></div>
+              <div class="step" data-step="1"><span class="step-dot"></span><span class="step-label">التحقق من الملفات</span></div>
+              <div class="step" data-step="2"><span class="step-dot"></span><span class="step-label">معالجة البيانات</span></div>
+              <div class="step" data-step="3"><span class="step-dot"></span><span class="step-label">تجهيز النتائج</span></div>
+              <div class="step" data-step="4"><span class="step-dot"></span><span class="step-label">اكتمال العملية</span></div>
+            </div>
+            <div class="run-row">
+              <button class="btn primary lg" id="calcBtn" type="button" disabled>
+                <span class="btn-label">احسب النواقص</span>
+              </button>
+              <div class="run-status">
+                <div class="track progress"><div class="track-fill" id="progBar"></div></div>
+                <div class="progress-label" id="progLabel">جاهز</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ RESULTS ============ -->
+        <section class="view" id="view-results">
+          <div id="resEmpty" class="empty">
+            <div class="empty-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
+            <h2>لا توجد نتائج بعد</h2>
+            <p>قم بحساب النواقص أولاً من صفحة تجهيز الطلبية.</p>
+            <button class="btn primary" data-goto="prepare" type="button">الانتقال إلى تجهيز الطلبية</button>
+          </div>
+
+          <div id="resContent" hidden>
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h2 id="resBranch">الفرع</h2>
+                  <p class="muted" id="resFile">—</p>
+                </div>
+                <button class="btn success lg" id="saveBtn" type="button">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  حفظ Excel
+                </button>
+              </div>
+              <div class="res-kpis">
+                <div class="res-kpi"><span class="rk-label">إجمالي الأصناف</span><span class="rk-num" id="resTotal">0</span></div>
+                <div class="res-kpi"><span class="rk-label">الأصناف المطلوبة</span><span class="rk-num" id="resReq">0</span></div>
+                <div class="res-kpi"><span class="rk-label">إجمالي الكميات</span><span class="rk-num" id="resQty">0</span></div>
+                <div class="res-kpi accent"><span class="rk-label">قيمة الطلبية</span><span class="rk-num" id="resValue">0</span></div>
+              </div>
+              <div class="fin-cats" id="resCats"></div>
+              <div class="fin-missing" id="resMissing" hidden></div>
+              <div class="warn-note" id="resWarn" hidden></div>
+            </div>
+
+            <div class="card explorer-card">
+              <div class="card-head">
+                <div><h2>استكشاف النتائج</h2><p class="muted">ابحث ورتّب وصفِّ فئات الطلبية — لا يؤثر على ملف Excel.</p></div>
+                <button class="btn ghost" id="resClearBtn" type="button">مسح الفلاتر</button>
+              </div>
+              <div class="explorer-tools">
+                <div class="search-wrap">
+                  <span class="search-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>
+                  <input id="resSearch" type="text" placeholder="ابحث في الفئات…" autocomplete="off" spellcheck="false">
+                </div>
+                <span class="chip-count" id="resCounter">0 فئة</span>
+              </div>
+              <div id="resTableWrap"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ BRANCH SCHEDULES ============ -->
+        <section class="view" id="view-schedules">
+          <div class="kpi-grid sched-kpis">
+            <div class="kpi sched-kpi prep-kpi">
+              <div class="kpi-label">إجمالي الفروع</div>
+              <div class="kpi-num" id="schedTotal">0</div>
+              <div class="kpi-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/></svg></div>
+            </div>
+            <div class="kpi sched-kpi prep-kpi">
+              <div class="kpi-label">أيام التجهيز</div>
+              <div class="kpi-num" id="schedPrepDays">0</div>
+              <div class="kpi-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+            </div>
+            <div class="kpi sched-kpi arr-kpi">
+              <div class="kpi-label">أيام الوصول</div>
+              <div class="kpi-num" id="schedArrDays">0</div>
+              <div class="kpi-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 3v4M16 3v4"/><path d="M9 15l2 2 4-4"/></svg></div>
+            </div>
+          </div>
+
+          <div class="sched-top">
+            <div class="card sched-search">
+              <div class="card-head"><h2>ابحث عن فرع</h2></div>
+              <div class="search-wrap">
+                <span class="search-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>
+                <input id="schedSearch" type="text" placeholder="اكتب اسم الفرع…" autocomplete="off" spellcheck="false">
+              </div>
+              <div id="schedResults" class="search-results" hidden></div>
+            </div>
+
+            <div class="card sched-detail" id="schedDetail">
+              <div class="detail-empty" id="schedDetailEmpty">
+                <div class="detail-empty-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/></svg></div>
+                <h2>تفاصيل الفرع</h2>
+                <p>اختر أي فرع لعرض دورته التشغيلية كاملة.</p>
+              </div>
+              <div id="schedDetailMissing" class="detail-empty" hidden>
+                <div class="detail-empty-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
+                <h2 id="schedMissingTitle">لا توجد بيانات</h2>
+                <p>لا يوجد هذا الفرع في أي من الجدولين.</p>
+              </div>
+              <div id="schedDetailBody" hidden>
+                <div class="detail-head">
+                  <h2 id="detailName"></h2>
+                </div>
+                <div class="detail-block prep-db">
+                  <div class="detail-label">أيام التجهيز</div>
+                  <div class="detail-chips" id="detailPrep"></div>
+                </div>
+                <div class="detail-block arr-db">
+                  <div class="detail-label">أيام الوصول</div>
+                  <div class="detail-chips" id="detailArr"></div>
+                </div>
+                <div class="detail-dates">
+                  <div class="detail-date">
+                    <span class="dd-label">أقرب يوم تجهيز قادم</span>
+                    <span class="dd-val" id="detailNextPrep">—</span>
+                  </div>
+                  <div class="detail-date">
+                    <span class="dd-label">أول يوم وصول مجدول بعد ذلك التجهيز</span>
+                    <span class="dd-val" id="detailNextArr">—</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="sched-toolbar">
+            <span class="muted" id="schedToolbarHint">الجدولان مستقلان تماماً: يوم التجهيز لا يُشتق منه يوم الوصول.</span>
+            <button class="btn ghost" id="schedViewBtn" type="button">عرض جدولي</button>
+          </div>
+
+          <div class="card sched-block prep-block">
+            <div class="card-head">
+              <div>
+                <h2>جدول التجهيز</h2>
+                <p class="muted">أيام تجهيز الطلبيات حسب الفرع.</p>
+              </div>
+              <span class="legend-chip prep-chip">تجهيز</span>
+            </div>
+            <div class="day-grid" id="prepGrid"></div>
+          </div>
+
+          <div class="card sched-block arr-block">
+            <div class="card-head">
+              <div>
+                <h2>جدول الوصول</h2>
+                <p class="muted">أيام وصول الطلبيات حسب الفرع.</p>
+              </div>
+              <span class="legend-chip arr-chip">وصول</span>
+            </div>
+            <div class="day-grid" id="arrGrid"></div>
+          </div>
+        </section>
+
+        <!-- ============ BRANCH COMPARISON ============ -->
+        <section class="view" id="view-comparison">
+          <div class="card">
+            <div class="card-head">
+              <div><h2>مقارنة الفروع</h2><p class="muted">اختر فرعين لعرض مقارنة تحليلية لنتائجهما المحسوبة في هذه الجلسة.</p></div>
+            </div>
+            <div class="cmp-selectors">
+              <label class="field">الفرع الأول
+                <select id="cmpA"></select>
+              </label>
+              <div class="cmp-vs">ضد</div>
+              <label class="field">الفرع الثاني
+                <select id="cmpB"></select>
+              </label>
+            </div>
+            <div id="cmpNotice" class="cmp-notice" hidden></div>
+          </div>
+
+          <div id="cmpEmpty" class="empty">
+            <div class="empty-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16"/><path d="M20 4v16"/><path d="M8 9h4"/><path d="M12 15h4"/><path d="M8 9l4 6"/></svg></div>
+            <h2>لا توجد بيانات للمقارنة</h2>
+            <p>احسب نتائج فرعين على الأقل من صفحة تجهيز الطلبية لتفعيل المقارنة.</p>
+            <button class="btn primary" data-goto="prepare" type="button">الانتقال إلى تجهيز الطلبية</button>
+          </div>
+
+          <div id="cmpContent" hidden>
+            <div class="cmp-kpis">
+              <div class="cmp-col" id="cmpColA"></div>
+              <div class="cmp-col" id="cmpColB"></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h2>مقارنة الفئات</h2><span class="muted">القيمة والكمية لكل فئة</span></div>
+              <div id="cmpCats"></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h2>مقارنة الأصناف</h2><span class="muted" id="cmpItemHint"></span></div>
+              <div id="cmpItems"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ ABOUT ============ -->
+        <section class="view" id="view-about">
+          <div class="card about" style="position: relative; padding-bottom: 28px;">
+            <div class="about-brand">
+              <img class="about-logo" src="assets/logo.jpg" alt="نواقص بلبع">
+              <div>
+                <h2>نظام نواقص بلبع</h2>
+                <p class="muted">الإصدار الاحترافي لإدارة وحساب نواقص الفروع</p>
+                <div style="display:flex;align-items:center;gap:10px;margin-top:10px;">
+                  <img class="signature-img" src="assets/omar-signature.png" alt="Developer signature" style="height:20px;width:auto;display:block;">
+                </div>
+              </div>
+            </div>
+            <p class="muted">تطبيق سطح مكتب مستقل لإدارة وحساب نواقص الفروع وتصدير النواقص بصيغة Excel.</p>
+            <dl class="about-list">
+              <div><dt>الإصدار</dt><dd id="aboutVer">—</dd></div>
+              <div><dt>المحرك</dt><dd>محرك الحسابات المعتمد (Phase 1)</dd></div>
+              <div><dt>العمل</dt><dd>يعمل بالكامل دون اتصال (Offline)</dd></div>
+              <div><dt>البيئة</dt><dd id="aboutPlat">—</dd></div>
+            </dl>
+
+            <!-- Version history -->
+            <div class="about-card ver-history" id="verHistory" style="margin-top:20px;border:1px solid var(--line);border-radius:var(--radius-sm);overflow:hidden;background:var(--surface-2)">
+              <div class="card-head" style="padding:14px 16px;border-bottom:1px solid var(--line);background:var(--surface)">
+                <h2 style="margin:0;font-size:16px;font-weight:800">سجل الإصدارات</h2>
+              </div>
+              <div class="ver-list" id="verList" style="padding:0;display:flex;flex-direction:column"></div>
+            </div>
+
+            <!-- Update check -->
+            <div class="about-actions" style="margin-top:16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+              <button class="btn ghost" id="replayTourBtn" type="button">عرض شرح البرنامج مرة أخرى</button>
+              <button class="btn ghost" id="checkUpdateBtn" type="button">
+                <span class="u-ico" aria-hidden="true">↻</span><span id="checkUpdateLabel">التحقق من وجود تحديث جديد</span>
+              </button>
+              <button class="btn ghost" id="downloadSetupBtn" type="button" hidden>
+                <span class="u-ico" aria-hidden="true">↓</span><span>تنزيل التحديث</span>
+              </button>
+              <span id="updateStatus" class="u-status" style="font-size:12px;font-weight:600;margin-inline-start:auto">—</span>
+            </div>
+            <div id="updateNotes" style="margin-top:10px;font-size:12px;color:var(--muted);line-height:1.5;max-width:600px"></div>
+            <p class="about-note">جميع الملفات تُقرأ على جهازك ولا تُرفع إلى أي مكان. لم يتم تعديل أي من قواعد الحساب.</p>
+            <p style="position: absolute; bottom: 10px; left: 12px; font-size: 11px; color: var(--muted); line-height: 1.3;">Developed by Omar Saeed Ahmed</p>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Splash (first run only) -->
+  <div class="splash" id="splash" hidden>
+    <div class="splash-card">
+      <div class="splash-logo-wrap">
+        <img class="splash-logo" src="assets/logo.jpg" alt="نواقص بلبع">
+      </div>
+      <h1 class="splash-title">نظام نواقص بلبع</h1>
+      <p class="splash-sub">الإدارة الاحترافية لنواقص الفروع</p>
+      <div class="splash-actions">
+        <button class="btn primary lg" id="splashStartBtn" type="button">ابدأ الآن</button>
+        <button class="btn ghost" id="splashSkipBtn" type="button">تخطي</button>
+      </div>
+      <p class="splash-note">يعمل بالكامل دون اتصال · بياناتك تبقى على جهازك</p>
+    </div>
+  </div>
+
+  <!-- Onboarding tour overlay -->
+  <div class="tour-root" id="tourRoot" hidden>
+    <div class="tour-backdrop" id="tourBackdrop"></div>
+    <div class="tour-spotlight" id="tourSpotlight"></div>
+    <div class="tour-card" id="tourCard">
+      <div class="tour-dots" id="tourDots" aria-hidden="true"></div>
+      <div class="tour-body">
+        <h3 class="tour-title" id="tourTitle"></h3>
+        <p class="tour-text" id="tourText"></p>
+      </div>
+      <div class="tour-actions">
+        <button class="btn ghost sm" id="tourSkipBtn" type="button">تخطي</button>
+        <span class="tour-spacer"></span>
+        <button class="btn ghost sm" id="tourPrevBtn" type="button">السابق</button>
+        <button class="btn primary sm" id="tourNextBtn" type="button">التالي</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+  <script src="schedules.js"></script>
+  <script src="renderer.js"></script>
+  <script src="tour.js"></script>
+</body>
+</html>

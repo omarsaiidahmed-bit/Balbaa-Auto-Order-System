@@ -1,0 +1,62 @@
+{
+  "name": "balbaa-desktop",
+  "version": "0.2.2",
+  "private": true,
+  "description": "Balbaa branch shortages desktop application (Electron) — Phase 2 foundation. Calculation engine + Excel output from Phase 1 (unmodified).",
+  "main": "main/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test:regression": "node test/regression.js",
+    "dist": "electron-builder"
+  },
+  "dependencies": {
+    "exceljs": "4.4.0",
+    "xlsx": "0.18.5"
+  },
+  "devDependencies": {
+    "electron": "^45.4.1",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.balbaa.unified",
+    "productName": "Balba'a Auto Order System",
+    "copyright": "Balbaa Unified System",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main/**/*",
+      "preload/**/*",
+      "renderer/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "resources/engine/",
+        "to": "engine/",
+        "filter": ["**/*"]
+      }
+    ],
+    "asar": true,
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Balba'a Auto Order System",
+      "uninstallDisplayName": "Balba'a Auto Order System",
+      "artifactName": "Balbaa-Auto-Order-System-${version}-setup.exe"
+    },
+    "portable": {
+      "artifactName": "Balbaa-Auto-Order-System-${version}-portable.exe"
+    },
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "../../assets/icon.ico",
+      "requestedExecutionLevel": "asInvoker"
+    }
+  }
+}
