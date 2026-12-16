@@ -46,14 +46,15 @@
   // `view` navigates first; `sel` is the element to highlight (must exist).
   const STEPS = [
     { view: 'dashboard', sel: '#view-dashboard .qa-grid', title: 'لوحة التحكم', text: 'نظرة سريعة على حالة النواقص، القيمة الإجمالية، واكتمال الملفات.' },
-    { view: 'dashboard', sel: '.sidebar .nav', title: 'شريط التنقل', text: 'تنقّل بين الرئيسية، جداول الفروع، تجهيز الطلبية، النتائج، والمقارنة.' },
+    { view: 'dashboard', sel: '.sidebar .nav', title: 'شريط التنقل', text: 'تنقّل بين الرئيسية، جداول الفروع، تجهيز الطلبية، النتائج، مقارنة الفروع، وتقرير النواقص.' },
     { view: 'dashboard', sel: '[data-qa="new"]', title: 'طلب جديد', text: 'ابدأ طلبية جديدة بمسح الملفات والنتائج الحالية.' },
-    { view: 'prepare', sel: '#chooseBtn', title: 'اختيار الملفات', text: 'اختر ملفات التصدير المطلوبة (تقرير النواقص، الأرصدة، المبيعات، ...).' },
+    { view: 'prepare', sel: '#chooseBtn', title: 'اختيار الملفات', text: 'اختر ملفات الفرع المطلوبة (تقرير النواقص، الأرصدة، المبيعات، ...).' },
     { view: 'prepare', sel: '#calcBtn', title: 'احتساب النواقص', text: 'اضبط الأيام والخيارات ثم اضغط احتساب. تظهر المراحل أثناء التنفيذ.' },
     { view: 'results', sel: '.nav-item[data-view="results"]', title: 'النتائج', text: 'راجع ملخص الأصناف والكميات والقيمة المالية، وابحث بين الفئات.' },
     { view: 'dashboard', sel: '[data-qa="download"]', title: 'تصدير Excel', text: 'احفظ النتيجة كملف Excel بنفس التنسيق المعتمد دون أي تغيير.' },
     { view: 'schedules', sel: '#prepGrid', title: 'جداول الفروع', text: 'اعرف أيام تجهيز ووصول كل فرع، مع بحث فوري بالأسماء.' },
-    { view: 'comparison', sel: '#view-comparison .card', title: 'مقارنة الفروع', text: 'قارن نتائج الفروع المحسوبة في هذه الجلسة على مستوى الفئات.' }
+    { view: 'comparison', sel: '#view-comparison .card', title: 'مقارنة الفروع', text: 'قارن نتائج فرعين على مستوى الفئات والأصناف.' },
+    { view: 'shortage', sel: '#view-shortage .card', title: 'إنشاء تقرير النواقص', text: 'اختر ملف مبيعات لإنشاء قائمة مراجعة — مستقل عن تجهيز الطلبية.' }
   ];
 
   const root = $('tourRoot');

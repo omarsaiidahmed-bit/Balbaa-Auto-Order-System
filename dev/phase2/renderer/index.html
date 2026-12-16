@@ -42,6 +42,10 @@
           <span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16"/><path d="M20 4v16"/><path d="M8 9h4"/><path d="M12 15h4"/><path d="M8 9l4 6"/></svg></span>
           <span>مقارنة الفروع</span>
         </button>
+        <button class="nav-item" data-view="shortage" type="button">
+          <span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/></svg></span>
+          <span>إنشاء تقرير النواقص</span>
+        </button>
         <button class="nav-item" data-view="about" type="button">
           <span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span>
           <span>حول البرنامج</span>
@@ -89,7 +93,7 @@
           <div id="dashEmpty" class="empty">
             <div class="empty-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg></div>
             <h2>لا توجد بيانات بعد</h2>
-            <p>ابدأ بتجهيز الطلبية من اختيار ملفات التصدير ثم حساب النواقص.</p>
+            <p>اختر ملفات الفرع ثم احسب النواقص.</p>
             <button class="btn primary" data-goto="prepare" type="button">الانتقال إلى تجهيز الطلبية</button>
           </div>
 
@@ -175,7 +179,7 @@
           </div>
 
           <div class="card activity-card">
-            <div class="card-head"><h2>النشاط الأخير</h2><span class="muted" id="activityHint">سجل الجلسة الحالية</span></div>
+            <div class="card-head"><h2>النشاط الأخير</h2><span class="muted" id="activityHint">عملياتك الأخيرة</span></div>
             <div id="activityList"></div>
           </div>
         </section>
@@ -226,6 +230,7 @@
               <label class="toggle"><input id="cs" type="checkbox" checked><span class="tg"></span> توزيع أصناف مستحضرات التجميل</label>
               <label class="toggle"><input id="reasonCols" type="checkbox" checked><span class="tg"></span> إضافة عمود السبب</label>
             </div>
+            <div class="options"><label class="field">نسبة التغطية (%)<input id="coveragePct" type="range" min="1" max="100" step="1" value="75"><span id="coveragePctValue" class="range-value">75%</span></label></div>
             <div class="stepper" id="stepper">
               <div class="step" data-step="0"><span class="step-dot"></span><span class="step-label">اختيار الملفات</span></div>
               <div class="step" data-step="1"><span class="step-dot"></span><span class="step-label">التحقق من الملفات</span></div>
@@ -279,7 +284,7 @@
 
             <div class="card explorer-card">
               <div class="card-head">
-                <div><h2>استكشاف النتائج</h2><p class="muted">ابحث ورتّب وصفِّ فئات الطلبية — لا يؤثر على ملف Excel.</p></div>
+                <div><h2>استكشاف النتائج</h2><p class="muted">بحث وترتيب الفئات للعرض فقط.</p></div>
                 <button class="btn ghost" id="resClearBtn" type="button">مسح الفلاتر</button>
               </div>
               <div class="explorer-tools">
@@ -393,7 +398,7 @@
         <section class="view" id="view-comparison">
           <div class="card">
             <div class="card-head">
-              <div><h2>مقارنة الفروع</h2><p class="muted">اختر فرعين لعرض مقارنة تحليلية لنتائجهما المحسوبة في هذه الجلسة.</p></div>
+              <div><h2>مقارنة الفروع</h2><p class="muted">اختر فرعين لعرض مقارنة النتائج والفئات والأصناف.</p></div>
             </div>
             <div class="cmp-selectors">
               <label class="field">الفرع الأول
@@ -430,49 +435,118 @@
           </div>
         </section>
 
+        <!-- ============ SHORTAGE REPORT ============ -->
+        <section class="view" id="view-shortage">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>ملف المبيعات</h2>
+                <p class="muted">اختر ملف حركات المبيعات، ويمكنك إضافة ملف المشتريات اختياريًا لاستكمال أعمدة «تواريخ الشراء ».</p>
+              </div>
+            </div>
+            <div class="shr-row">
+              <div class="shr-filebox">
+                <span class="shr-flabel">ملف حركات المبيعات (Excel)</span>
+                <div class="shr-filename empty" id="shrSalesName">لم يتم اختيار ملف بعد</div>
+              </div>
+              <button type="button" class="btn ghost" id="shrPickSalesBtn">اختيار ملف المبيعات</button>
+              <input type="file" id="shrSalesInput" accept=".xlsx,.xls,.xlsm" hidden>
+            </div>
+            <div class="shr-row shr-row-gap">
+              <div class="shr-filebox">
+                <span class="shr-flabel">ملف رصيد الفرع (مطلوب لإعداد التقرير) — عمود «الكمية» هو الرصيد المعتمد</span>
+                <div class="shr-filename empty" id="shrBalanceName">لم يتم اختيار ملف رصيد الفرع بعد</div>
+              </div>
+              <button type="button" class="btn ghost" id="shrPickBalanceBtn">اختيار ملف رصيد الفرع</button>
+              <input type="file" id="shrBalanceInput" accept=".xlsx,.xls,.xlsm" hidden>
+            </div>
+            <div class="shr-row shr-row-gap">
+              <div class="shr-filebox">
+                <span class="shr-flabel">ملف المشتريات — اختياري (لاستكمال: آخر شراء من / آخر سعر شراء / النسبة)</span>
+                <div class="shr-filename empty" id="shrPurchName">بدون ملف مشتريات: ستظل أعمدة «آخر شراء» فارغة</div>
+              </div>
+              <button type="button" class="btn ghost" id="shrPickPurchBtn">اختيار ملف المشتريات</button>
+              <button type="button" class="btn ghost" id="shrClearPurchBtn" hidden>إلغاء المشتريات</button>
+              <input type="file" id="shrPurchInput" accept=".xlsx,.xls,.xlsm" hidden>
+            </div>
+            <div class="shr-row shr-row-gap">
+              <label class="field">عدد شهور الفترة التي يغطيها الملف
+                <input id="shrPeriod" type="number" value="4" min="0.5" max="60" step="0.5">
+              </label>
+              <span class="muted shr-period-note">يُستخدم في حساب «المتوسط» و«المطلوب» فقط، ولا يؤثر في ظهور الأصناف.</span>
+            </div>
+            <div class="shr-row shr-row-gap">
+              <button type="button" class="btn primary" id="shrBuildBtn" disabled>إنشاء التقرير</button>
+              <button type="button" class="btn success" id="shrSaveBtn" disabled>حفظ Excel</button>
+              <span class="shr-status" id="shrStatus"></span>
+            </div>
+            <div id="shrError" class="shr-error" hidden></div>
+          </div>
+
+          <div class="card" id="shrSummaryCard" hidden>
+            <div class="card-head"><h2>ملخص البيانات المقروءة</h2></div>
+            <div class="shr-grid" id="shrSummaryGrid"></div>
+            <div id="shrSummaryNotes"></div>
+          </div>
+
+          <div class="card" id="shrResultCard" hidden>
+            <div class="card-head"><h2>معاينة النتيجة</h2></div>
+            <div class="shr-grid" id="shrResultGrid"></div>
+            <div class="shr-tablewrap">
+              <table>
+                <thead><tr id="shrPreviewHead"></tr></thead>
+                <tbody id="shrPreviewBody"></tbody>
+              </table>
+            </div>
+            <p class="muted" id="shrPreviewNote"></p>
+          </div>
+        </section>
+
         <!-- ============ ABOUT ============ -->
         <section class="view" id="view-about">
-          <div class="card about" style="position: relative; padding-bottom: 28px;">
+          <div class="card about">
             <div class="about-brand">
               <img class="about-logo" src="assets/logo.jpg" alt="نواقص بلبع">
               <div>
                 <h2>نظام نواقص بلبع</h2>
-                <p class="muted">الإصدار الاحترافي لإدارة وحساب نواقص الفروع</p>
-                <div style="display:flex;align-items:center;gap:10px;margin-top:10px;">
-                  <img class="signature-img" src="assets/omar-signature.png" alt="Developer signature" style="height:20px;width:auto;display:block;">
-                </div>
+                <p class="muted">Balbaa Auto Order System — إدارة نواقص الفروع وتجهيز الطلبيات</p>
+                <div class="about-ver-row"><span class="about-ver-chip">الإصدار <span id="aboutVer">—</span></span></div>
               </div>
             </div>
-            <p class="muted">تطبيق سطح مكتب مستقل لإدارة وحساب نواقص الفروع وتصدير النواقص بصيغة Excel.</p>
-            <dl class="about-list">
-              <div><dt>الإصدار</dt><dd id="aboutVer">—</dd></div>
-              <div><dt>المحرك</dt><dd>محرك الحسابات المعتمد (Phase 1)</dd></div>
-              <div><dt>العمل</dt><dd>يعمل بالكامل دون اتصال (Offline)</dd></div>
-              <div><dt>البيئة</dt><dd id="aboutPlat">—</dd></div>
-            </dl>
 
-            <!-- Version history -->
-            <div class="about-card ver-history" id="verHistory" style="margin-top:20px;border:1px solid var(--line);border-radius:var(--radius-sm);overflow:hidden;background:var(--surface-2)">
-              <div class="card-head" style="padding:14px 16px;border-bottom:1px solid var(--line);background:var(--surface)">
-                <h2 style="margin:0;font-size:16px;font-weight:800">سجل الإصدارات</h2>
-              </div>
-              <div class="ver-list" id="verList" style="padding:0;display:flex;flex-direction:column"></div>
+            <div class="about-links">
+              <button type="button" class="about-link" id="replayTourBtn">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+                <span>إعادة جولة التعريف بالبرنامج</span>
+                <span class="about-link-arrow">›</span>
+              </button>
             </div>
 
-            <!-- Update check -->
-            <div class="about-actions" style="margin-top:16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-              <button class="btn ghost" id="replayTourBtn" type="button">عرض شرح البرنامج مرة أخرى</button>
+            <div class="about-actions">
               <button class="btn ghost" id="checkUpdateBtn" type="button">
                 <span class="u-ico" aria-hidden="true">↻</span><span id="checkUpdateLabel">التحقق من وجود تحديث جديد</span>
               </button>
-              <button class="btn ghost" id="downloadSetupBtn" type="button" hidden>
+              <button class="btn ghost" id="downloadUpdateBtn" type="button" hidden>
                 <span class="u-ico" aria-hidden="true">↓</span><span>تنزيل التحديث</span>
               </button>
-              <span id="updateStatus" class="u-status" style="font-size:12px;font-weight:600;margin-inline-start:auto">—</span>
+              <button class="btn primary" id="installUpdateBtn" type="button" hidden>
+                <span class="u-ico" aria-hidden="true">⟳</span><span>تثبيت التحديث الآن</span>
+              </button>
+              <span id="updateStatus" class="u-status">—</span>
             </div>
-            <div id="updateNotes" style="margin-top:10px;font-size:12px;color:var(--muted);line-height:1.5;max-width:600px"></div>
-            <p class="about-note">جميع الملفات تُقرأ على جهازك ولا تُرفع إلى أي مكان. لم يتم تعديل أي من قواعد الحساب.</p>
-            <p style="position: absolute; bottom: 10px; left: 12px; font-size: 11px; color: var(--muted); line-height: 1.3;">Developed by Omar Saeed Ahmed</p>
+            <div id="updateProgressWrap" class="about-update-progress" hidden>
+              <div class="about-update-bar"><div id="updateProgressBar" class="about-update-bar-fill"></div></div>
+              <span id="updateProgressText" class="about-update-progress-text">0%</span>
+            </div>
+            <div id="updateNotes" class="about-update-notes" hidden></div>
+
+            <div class="about-card ver-history">
+              <div class="card-head ver-history-head"><h2>سجل الإصدارات</h2></div>
+              <div class="ver-list" id="verList"></div>
+            </div>
+
+            <p class="about-note">ملفاتك تُقرأ على جهازك فقط، ولا تُرفع لأي مكان.</p>
+            <p class="about-credit">Developed by Omar Saeed Ahmed</p>
           </div>
         </section>
       </div>
@@ -518,5 +592,6 @@
   <script src="schedules.js"></script>
   <script src="renderer.js"></script>
   <script src="tour.js"></script>
+  <script src="shortage.js"></script>
 </body>
 </html>

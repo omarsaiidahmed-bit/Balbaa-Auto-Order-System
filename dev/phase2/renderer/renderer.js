@@ -24,10 +24,11 @@ const CAT_COLORS = { medicines: 'var(--c-med)', cosmetics: 'var(--c-cos)', medCo
 const VIEW_META = {
   dashboard: ['الرئيسية', 'نظرة عامة على حالة النواقص والطلبية'],
   schedules: ['جداول الفروع', 'اعرف دورة كل فرع'],
-  prepare: ['تجهيز الطلبية', 'اختر ملفات التصدير واضبط إعدادات الحساب'],
+  prepare: ['تجهيز الطلبية', 'اختر ملفات الفرع ثم احسب النواقص'],
   results: ['النتائج', 'ملخص الطلبية وقيمتها المالية'],
-  comparison: ['مقارنة الفروع', 'قارن نتائج الفروع المحسوبة في هذه الجلسة'],
-  about: ['حول البرنامج', 'معلومات النظام']
+  comparison: ['مقارنة الفروع', 'قارن نتائج فرعين حسبتهما'],
+  shortage: ['إنشاء تقرير النواقص', 'قائمة مراجعة من ملف مبيعات واحد'],
+  about: ['حول البرنامج', 'معلومات البرنامج وروابطه']
 };
 
 const $ = (id) => document.getElementById(id);
@@ -85,6 +86,7 @@ function navigate(view) {
   const scroller = document.querySelector('.views');
   if (scroller) scroller.scrollTop = 0;
   if (view === 'comparison') renderComparison();
+  if (view === 'shortage' && typeof window.initShortageReport === 'function') window.initShortageReport();
 }
 document.querySelectorAll('.nav-item').forEach((n) => n.addEventListener('click', () => navigate(n.dataset.view)));
 document.querySelectorAll('[data-goto]').forEach((b) => b.addEventListener('click', () => navigate(b.dataset.goto)));
@@ -297,7 +299,7 @@ function renderInsights(s, fin, cats, c, overallOk) {
   if (fin.overall.totalQty > 0) items.push({ type: 'qty', txt: `الفئة الأكبر كمية: <b>${byQty[0].label}</b> (${fmt0(byQty[0].totalQty)} وحدة)` });
   items.push(fin.overall.complete
     ? { type: 'ok', txt: 'جميع الأصناف المطلوبة لها أسعار صالحة' }
-    : { type: 'warn', txt: `يوجد <b>${fin.overall.missingPriceItems}</b> صنف بدون سعر صالح (مستبعد من القيمة)` });
+    : { type: 'warn', txt: `يوجد <b>${fin.overall.missingPriceItems}</b> صنف بدون سعر — لم يُحتسب في القيمة` });
   items.push(overallOk
     ? { type: 'ok', txt: 'اكتمال بيانات الطلب: <b>مكتمل</b>' }
     : { type: 'warn', txt: `اكتمال بيانات الطلب: <b>غير مكتمل</b> (ملفات ${c.pct}%)` });
@@ -314,10 +316,42 @@ function nowTime() {
 /* ==================== Update 2 — Version & Update Checks ==================== */
 
 const VERSION_HISTORY = [
-  { version: '0.2.2', date: '29 نوفمبر 2026', notes: 'تحديث جداول الفروع (التجهيز والوصول) ببيانات 29/11/2026.\nعدد الفروع في جدول التجهيز: 19/18/19/18/19/18.\nعدد الفروع في جدول الوصول: 18/19/18/19/18/19.' },
-  { version: '0.2.1', date: '25 نوفمبر 2026', notes: 'تبسيط عملية التحقق من وجود تحديثات جديدة.\nعرض حالة التحديث برسائل عربية واضحة.\nتسهيل تنزيل التحديث الجديد من داخل البرنامج.' },
-  { version: '0.2.0', date: '25 نوفمبر 2026', notes: 'إضافة إمكانية التحقق من وجود تحديثات جديدة من داخل البرنامج.\nإضافة سجل الإصدارات للتعرف على التحسينات والتحديثات السابقة.' },
-  { version: '0.1.0', date: '24 نوفمبر 2026', notes: 'الإصدار الأول من نظام نواقص بلبع.\nحساب وإدارة نواقص الفروع.\nتصدير النواقص إلى ملفات Excel.\nعرض بيانات الفروع ومقارنة نتائجها.\nجولة تعريفية للتعرف على البرنامج.' }
+  { version: '0.3.1', date: '16 ديسمبر 2026', notes: [
+    'إصلاح نظام التحديث الداخلي واستقرار تشغيل البرنامج.',
+    'إصلاح خطأ الإقلاع بسبب مكتبة السجلات المفقودة.',
+    'إضافة مؤشر لتقدم تنزيل التحديث وعرض نسبة الإنجاز.',
+    'عرض ملاحظات الإصدار بالعربية ورسائل أوضح عند انقطاع الإنترنت أو فشل التنزيل.',
+    'تثبيت التحديث وإعادة تشغيل البرنامج عند الضغط على زر التثبيت مع الحفاظ على البيانات والإعدادات.',
+    'التحديث التلقائي متاح لنسخة التثبيت (Setup) فقط، مع توضيح ذلك في النسخة المحمولة (Portable).'
+  ] },
+  { version: '0.3.0', date: 'ديسمبر 2026', notes: [
+    'نظام تحديث داخلي حقيقي (In-App Update) باستخدام electron-updater.',
+    'تنزيل وتثبيت التحديثات تلقائياً داخل البرنامج بدون متصفح خارجي.',
+    'دعم كامل لكل من إصدار Setup (NSIS) وإصدار Portable.',
+    'حفظ بيانات المستخدم وإعداداته أثناء التحديث.',
+    'إضافة زر "تثبيت التحديث الآن" بعد اكتمال التنزيل.'
+  ] },
+  { version: '0.2.3', date: 'ديسمبر 2026', notes: [
+    'إضافة إنشاء تقرير النواقص.',
+    'فصل تقرير النواقص عن محرك تجهيز الطلبية.',
+    'تحسين واجهة البرنامج وتجربة الاستخدام.',
+    'إعادة تصميم صفحة حول البرنامج.'
+  ] },
+  { version: '0.2.2', date: '1 ديسمبر 2026', notes: [
+    'تحديث جداول ومواعيد الفروع.',
+    'تحسين قراءة ملفات البيانات ومطابقة أسماء الأصناف.',
+    'إضافة التحكم في نسبة التغطية من 1% إلى 100%.',
+    'تحسين تصدير Excel وتجربة تجهيز الطلبيات.'
+  ] },
+  { version: '0.2.1', date: '25 نوفمبر 2026', notes: [
+    'تبسيط التحقق من وجود تحديث جديد وتنزيله من داخل البرنامج، برسائل واضحة بالعربية.'
+  ] },
+  { version: '0.2.0', date: '25 نوفمبر 2026', notes: [
+    'إضافة التحقق من التحديثات من داخل البرنامج وإضافة سجل الإصدارات.'
+  ] },
+  { version: '0.1.0', date: '24 نوفمبر 2026', notes: [
+    'أول إصدار — حساب وإدارة نواقص الفروع، وتصدير Excel، وجداول الفروع ومقارنة النتائج، وجولة تعريفية بالبرنامج.'
+  ] }
 ];
 
 function cmpSemver(a, b) {
@@ -338,19 +372,42 @@ function escHtmlAttr(s) { return String(s == null ? '' : s).replace(/"/g, '&quot
 function renderVersionHistory() {
   const host = $('verList');
   if (!host) return;
-  host.innerHTML = VERSION_HISTORY.map((v) =>
-    '<div style="padding:12px 16px;border-bottom:1px solid var(--line);font-size:13px">' +
-    '<div style="display:flex;justify-content:space-between;gap:8px;margin-bottom:4px"><span style="font-weight:800;color:var(--ink)">' + escHtml(v.version) + '</span><span style="color:var(--muted);font-size:12px">' + escHtml(v.date) + '</span></div>' +
-    '<div style="color:var(--muted);line-height:1.5">' + escHtml(v.notes) + '</div>' +
-    '</div>'
-  ).join('');
+  host.innerHTML = VERSION_HISTORY.map((v) => {
+    const items = (Array.isArray(v.notes) ? v.notes : [v.notes])
+      .map((n) => '<li>' + escHtml(n) + '</li>').join('');
+    return '<div class="ver-item">' +
+      '<div class="ver-item-head"><span class="ver-num">' + escHtml(v.version) + '</span><span class="ver-date">' + escHtml(v.date) + '</span></div>' +
+      '<ul class="ver-notes">' + items + '</ul>' +
+      '</div>';
+  }).join('');
 }
 
-let updateState = { checking: false, result: null };
+let updateState = { checking: false, result: null, downloaded: false, downloading: false, progress: 0 };
+
+function setProgressUI(visible, pct) {
+  const wrap = $('updateProgressWrap');
+  const bar = $('updateProgressBar');
+  const txt = $('updateProgressText');
+  if (!wrap || !bar || !txt) return;
+  wrap.hidden = !visible;
+  if (visible) {
+    const v = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
+    bar.style.width = v + '%';
+    txt.textContent = v + '%';
+  }
+}
+
+function setStatusMessage(status, text, color, isLong) {
+  if (!status) return;
+  status.textContent = text;
+  status.style.color = color;
+  status.classList.toggle('is-long', !!isLong);
+}
 
 function setUpdateUI(state) {
   const btn = $('checkUpdateBtn');
-  const setupBtn = $('downloadSetupBtn');
+  const downloadBtn = $('downloadUpdateBtn');
+  const installBtn = $('installUpdateBtn');
   const status = $('updateStatus');
   const label = $('checkUpdateLabel');
   const notesHost = $('updateNotes');
@@ -358,9 +415,10 @@ function setUpdateUI(state) {
   if (state.checking) {
     btn.disabled = true;
     label.textContent = 'جارٍ التحقق...';
-    status.textContent = '—';
-    status.style.color = 'var(--muted)';
-    setupBtn.hidden = true;
+    setStatusMessage(status, '—', 'var(--muted)', false);
+    downloadBtn.hidden = true;
+    installBtn.hidden = true;
+    setProgressUI(false, 0);
     if (notesHost) { notesHost.hidden = true; notesHost.innerHTML = ''; }
     return;
   }
@@ -368,27 +426,50 @@ function setUpdateUI(state) {
   label.textContent = 'التحقق من وجود تحديث جديد';
   const r = state.result;
   if (!r || !r.ok) {
-    status.textContent = 'تعذر الاتصال بالإنترنت. حاول مرة أخرى';
-    status.style.color = 'var(--warn)';
-    setupBtn.hidden = true;
+    const msg = (r && (r.arabicMessage || r.message)) || 'تعذر الاتصال بالإنترنت. حاول مرة أخرى';
+    setStatusMessage(status, msg, 'var(--warn)', true);
+    downloadBtn.hidden = true;
+    installBtn.hidden = true;
+    setProgressUI(false, 0);
+    if (notesHost) { notesHost.hidden = true; notesHost.innerHTML = ''; }
+    return;
+  }
+  if (r.portable && r.supported === false) {
+    setStatusMessage(status, r.message || 'النسخة المحمولة (Portable) لا تدعم التحديث التلقائي. التحديث التلقائي متاح فقط لنسخة التثبيت (Setup).', 'var(--muted)', true);
+    downloadBtn.hidden = true;
+    installBtn.hidden = true;
+    setProgressUI(false, 0);
     if (notesHost) { notesHost.hidden = true; notesHost.innerHTML = ''; }
     return;
   }
   if (r.updateAvailable) {
-    status.textContent = 'يوجد تحديث جديد متاح';
-    status.style.color = 'var(--warn)';
-    setupBtn.hidden = !r.setupUrl;
+    setStatusMessage(status, 'يوجد تحديث جديد متاح: الإصدار ' + r.latestVersion, 'var(--warn)', false);
+    downloadBtn.hidden = false;
+    downloadBtn.disabled = false;
+    downloadBtn.querySelector('span:last-child').textContent = 'تنزيل التحديث';
+    installBtn.hidden = true;
     if (notesHost) renderNotes(r.notes);
   } else if (r.upToDate) {
-    status.textContent = 'أنت تستخدم أحدث إصدار';
-    status.style.color = 'var(--ok)';
-    setupBtn.hidden = true;
+    setStatusMessage(status, 'أنت تستخدم أحدث إصدار (' + r.currentVersion + ')', 'var(--ok)', false);
+    downloadBtn.hidden = true;
+    installBtn.hidden = true;
+    setProgressUI(false, 0);
     if (notesHost) { notesHost.hidden = true; notesHost.innerHTML = ''; }
   } else {
-    status.textContent = 'أنت تستخدم أحدث إصدار';
-    status.style.color = 'var(--brand)';
-    setupBtn.hidden = true;
+    setStatusMessage(status, 'أنت تستخدم أحدث إصدار (' + r.currentVersion + ')', 'var(--brand)', false);
+    downloadBtn.hidden = true;
+    installBtn.hidden = true;
+    setProgressUI(false, 0);
     if (notesHost) { notesHost.hidden = true; notesHost.innerHTML = ''; }
+  }
+  // If update was downloaded, show install button
+  if (state.downloaded) {
+    downloadBtn.hidden = true;
+    installBtn.hidden = false;
+    installBtn.disabled = false;
+    installBtn.querySelector('span:last-child').textContent = 'تثبيت التحديث الآن';
+    setProgressUI(true, 100);
+    setStatusMessage(status, 'تم تنزيل التحديث بنجاح — جاهز للتثبيت', 'var(--brand)', false);
   }
 }
 
@@ -409,6 +490,10 @@ function renderNotes(notes) {
 async function checkForUpdates() {
   if (updateState.checking) return;
   updateState.checking = true;
+  updateState.downloaded = false;
+  updateState.downloading = false;
+  updateState.progress = 0;
+  setProgressUI(false, 0);
   setUpdateUI(updateState);
   try {
     const res = await window.api.checkUpdate();
@@ -421,15 +506,78 @@ async function checkForUpdates() {
   }
 }
 
-function downloadUpdate(type) {
-  window.api.downloadUpdate(type).catch(() => {});
+async function downloadUpdate() {
+  const downloadBtn = $('downloadUpdateBtn');
+  const status = $('updateStatus');
+  if (updateState.downloading) return;
+  updateState.downloading = true;
+  updateState.progress = 0;
+  downloadBtn.disabled = true;
+  downloadBtn.querySelector('span:last-child').textContent = 'جارٍ التنزيل...';
+  setProgressUI(true, 0);
+  setStatusMessage(status, 'جارٍ تنزيل التحديث... 0%', 'var(--muted)', false);
+  try {
+    const res = await window.api.downloadUpdate();
+    updateState.downloading = false;
+    if (res && res.ok) {
+      updateState.downloaded = true;
+      updateState.progress = 100;
+      setUpdateUI(updateState);
+    } else {
+      setProgressUI(false, 0);
+      const msg = (res && (res.arabicMessage || res.message)) || 'خطأ غير معروف';
+      setStatusMessage(status, 'فشل تنزيل التحديث: ' + msg, 'var(--warn)', true);
+      downloadBtn.disabled = false;
+      downloadBtn.querySelector('span:last-child').textContent = 'إعادة المحاولة';
+    }
+  } catch (e) {
+    updateState.downloading = false;
+    setProgressUI(false, 0);
+    setStatusMessage(status, 'فشل تنزيل التحديث: ' + (e && e.message ? e.message : String(e)), 'var(--warn)', true);
+    downloadBtn.disabled = false;
+    downloadBtn.querySelector('span:last-child').textContent = 'إعادة المحاولة';
+  }
+}
+
+async function installUpdate() {
+  const installBtn = $('installUpdateBtn');
+  const status = $('updateStatus');
+  if (!installBtn) return;
+  installBtn.disabled = true;
+  installBtn.querySelector('span:last-child').textContent = 'جارٍ التثبيت...';
+  setStatusMessage(status, 'جارٍ تثبيت التحديث وإعادة تشغيل البرنامج...', 'var(--muted)', false);
+  try {
+    const res = await window.api.installUpdate();
+    if (res && res.ok) {
+      setStatusMessage(status, 'سيتم تثبيت التحديث الآن وإعادة تشغيل البرنامج...', 'var(--ok)', false);
+    } else {
+      const msg = (res && (res.arabicMessage || res.message)) || 'خطأ غير معروف';
+      setStatusMessage(status, 'فشل التثبيت: ' + msg, 'var(--warn)', true);
+      installBtn.disabled = false;
+      installBtn.querySelector('span:last-child').textContent = 'تثبيت التحديث الآن';
+    }
+  } catch (e) {
+    setStatusMessage(status, 'فشل التثبيت: ' + (e && e.message ? e.message : String(e)), 'var(--warn)', true);
+    installBtn.disabled = false;
+    installBtn.querySelector('span:last-child').textContent = 'تثبيت التحديث الآن';
+  }
+}
+
+if (window.api && typeof window.api.onUpdateProgress === 'function') {
+  window.api.onUpdateProgress((p) => {
+    if (!updateState.downloading) return;
+    const pct = Math.max(0, Math.min(100, Math.round(Number(p && p.percent) || 0)));
+    updateState.progress = pct;
+    setProgressUI(true, pct);
+    setStatusMessage($('updateStatus'), 'جارٍ تنزيل التحديث... ' + pct + '%', 'var(--muted)', false);
+  });
 }
 
 function renderActivity() {
   const host = $('activityList');
   if (!host) return;
   if (!activityLog.length) {
-    host.innerHTML = '<div class="activity-empty">لا توجد عمليات في هذه الجلسة بعد.</div>';
+    host.innerHTML = '<div class="activity-empty">لا توجد عمليات بعد. ستظهر هنا نتائج حساباتك وتصديرك.</div>';
     return;
   }
   host.innerHTML = activityLog.slice().reverse().map((a) =>
@@ -859,7 +1007,7 @@ $('calcBtn').addEventListener('click', async () => {
   updateCompletion();
   setProcessing(1, { indeterminate: true, label: 'جارٍ التحقق من الملفات...' });
 
-  const options = { days: Number($('days').value) || 30, partial: $('pc').checked, cs: $('cs').checked, reasonCols: $('reasonCols')?.checked !== false };
+  const options = { days: Number($('days').value) || 30, partial: $('pc').checked, cs: $('cs').checked, reasonCols: $('reasonCols')?.checked !== false, coveragePct: Number($('coveragePct').value) || 75 };
   // Send the user-assigned category (slot) with each file so the pipeline uses
   // it instead of the filename. Files with no slot fall back to classification.
   const files = selected.filter((f) => f.path).map((f) => ({ path: f.path, slot: f.slot || undefined }));
@@ -953,14 +1101,37 @@ window.api.onProgress((p) => {
 
 /* ---------- Init ---------- */
 window.api.appInfo().then((info) => {
-  $('ver').textContent = info.version + ' · Electron ' + info.electron;
-  $('aboutVer').textContent = info.version + ' · Electron ' + info.electron + ' · Node ' + info.node;
-  $('aboutPlat').textContent = info.platform + (info.packaged ? ' (مُنصّب)' : ' (تطوير)');
+  $('ver').textContent = 'الإصدار ' + info.version;
+  $('aboutVer').textContent = info.version;
+  if (info.portable) {
+    const status = $('updateStatus');
+    const btn = $('checkUpdateBtn');
+    if (btn) { btn.disabled = true; btn.title = 'التحديث التلقائي غير متاح للنسخة المحمولة'; }
+    setStatusMessage(status, 'النسخة المحمولة (Portable): التحديث التلقائي متاح فقط لنسخة التثبيت (Setup).', 'var(--muted)', true);
+  }
   renderVersionHistory();
-}).catch(() => {});
+}).catch(() => { renderVersionHistory(); });
+
+// Coverage percentage slider - restore from localStorage
+(function initCoveragePct() {
+  const el = $('coveragePct');
+  const valEl = $('coveragePctValue');
+  if (!el || !valEl) return;
+  let saved = 75;
+  try { const s = localStorage.getItem("balbaa_coveragePct"); if (s !== null) { const n = Number(s); if (isFinite(n) && n >= 1 && n <= 100) saved = Math.round(n); } } catch (_) {}
+  el.value = saved;
+  valEl.textContent = saved + "%";
+  el.addEventListener("input", () => {
+    const v = Math.round(Number(el.value));
+    valEl.textContent = v + "%";
+    try { localStorage.setItem("balbaa_coveragePct", String(v)); } catch (_) {}
+  });
+})();
+
 
 $('checkUpdateBtn').addEventListener('click', checkForUpdates);
-$('downloadSetupBtn').addEventListener('click', () => downloadUpdate('setup'));
+$('downloadUpdateBtn').addEventListener('click', downloadUpdate);
+$('installUpdateBtn').addEventListener('click', installUpdate);
 
 updateCompletion();
 renderDashboard();

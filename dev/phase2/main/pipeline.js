@@ -58,7 +58,8 @@ const DEFAULT_OPTIONS = {
   cats: '',
   xcats: 'كاشير, مستورد, toxic, xxx',
   mcx: 'Medical Cosmetics',
-  mcats: 'مستلزمات أطفال, مستحضرات تجميل, صبغات, مستلزمات طبيه, حفاضات وورقيات, مبيدات + منظفات, برفان'
+  mcats: 'مستلزمات أطفال, مستحضرات تجميل, صبغات, مستلزمات طبيه, حفاضات وورقيات, مبيدات + منظفات, برفان',
+  coveragePct: 75
 };
 
 // Every file is required except purchases (mirrors REQ in index.html).
@@ -83,6 +84,7 @@ function sanitizeOptions(o) {
     if (typeof o.partial === 'boolean') r.partial = o.partial;
     if (typeof o.cs === 'boolean') r.cs = o.cs;
     if (typeof o.reasonCols === 'boolean') r.reasonCols = o.reasonCols;
+    if (Number.isFinite(o.coveragePct)) r.coveragePct = Math.min(100, Math.max(1, Number(o.coveragePct)));
     for (const key of ['cats', 'xcats', 'mcx', 'mcats']) {
       if (typeof o[key] === 'string') r[key] = o[key];
     }
@@ -171,6 +173,33 @@ async function runPipeline(filePaths, rawOptions, onProgress, slotByPath) {
     if (onProgress) onProgress({ stage: 'reading', name, slot: k, index: i + 1, total: filePaths.length });
     const f = fileFromPath(p);
     const a = await engine.readAoa(f);
+    // [v0.2.2] Clean trailing whitespace from ITEM NAME column (auto-detected per sheet)
+    // Strategy: read first worksheet (index 0), scan header row for "الاسم" or "اسم الصنف"
+    // Only clean trailing whitespace ([\s\u00A0]+$) from that column; preserve leading/middle spaces
+    let nameColIndex = -1;
+    if (a.length > 0 && Array.isArray(a[0])) {
+      const headerRow = a[0];
+      for (let c = 0; c < headerRow.length; c++) {
+        const h = String(headerRow[c] || '').trim();
+        if (h === 'الاسم' || h === 'اسم الصنف') {
+          nameColIndex = c;
+          break;
+        }
+      }
+    }
+    if (nameColIndex >= 0) {
+      for (let r = 1; r < a.length; r++) { // start at 1 to skip header row
+        const row = a[r];
+        if (nameColIndex < row.length) {
+          const v = row[nameColIndex];
+          if (typeof v === 'string') {
+            row[nameColIndex] = v.replace(/[\s\u00A0]+$/, '');
+          }
+        }
+      }
+    } else {
+      console.warn(`[pipeline] Warning: Name column not found in ${k} (${name}). Searched for "الاسم" or "اسم الصنف" in first worksheet header. No name cleaning applied.`);
+    }
     const err = engine.validate(k, a);
     if (err) throw new Error(`${name}: ${err}`);
     filesMap[k] = f;
@@ -186,7 +215,7 @@ async function runPipeline(filePaths, rawOptions, onProgress, slotByPath) {
   if (onProgress) onProgress({ stage: 'calculating' });
 
   engine.setInputs({ files: filesMap, data: dataMap, fixFile: null });
-  engine.setOptions({ days: options.days, partial: options.partial, cs: options.cs });
+  engine.setOptions({ days: options.days, partial: options.partial, cs: options.cs, coveragePct: options.coveragePct });
 
   const result = await engine.build();
 

@@ -22,6 +22,14 @@ contextBridge.exposeInMainWorld('api', {
   appInfo: () => ipcRenderer.invoke('app:info'),
   checkUpdate: () => ipcRenderer.invoke('updater:check'),
   downloadUpdate: (type) => ipcRenderer.invoke('updater:download', { type: type }),
+  installUpdate: () => ipcRenderer.invoke('updater:install'),
+  onUpdateProgress: (cb) => {
+    const handler = (_e, p) => { try { cb(p); } catch (_) {} };
+    ipcRenderer.on('updater:progress', handler);
+    return () => ipcRenderer.removeListener('updater:progress', handler);
+  },
+  shortageBuild: (payload) => ipcRenderer.invoke('shortage:build', payload),
+  shortageSave: () => ipcRenderer.invoke('shortage:save'),
   onProgress: (cb) => {
     const handler = (_e, p) => { try { cb(p); } catch (_) {} };
     ipcRenderer.on('calc:progress', handler);

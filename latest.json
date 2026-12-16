@@ -1,12 +1,13 @@
 {
-  "version": "0.3.0",
+  "version": "0.3.1",
   "notes": [
-    "إضافة نظام تحديث داخلي حقيقي باستخدام electron-updater.",
-    "إمكانية التحقق من التحديثات وتنزيلها وتثبيتها من داخل البرنامج.",
-    "دعم إصدار Setup (NSIS).",
-    "الحفاظ على بيانات المستخدم وإعداداته أثناء التحديث.",
-    "إضافة زر \"تثبيت التحديث الآن\" بعد اكتمال التنزيل."
+    "إصلاح نظام التحديث الداخلي واستقرار تشغيل البرنامج.",
+    "إصلاح خطأ الإقلاع بسبب مكتبة السجلات المفقودة.",
+    "إضافة مؤشر لتقدم تنزيل التحديث وعرض نسبة الإنجاز.",
+    "عرض ملاحظات الإصدار بالعربية ورسائل أوضح عند انقطاع الإنترنت أو فشل التنزيل.",
+    "تثبيت التحديث وإعادة تشغيل البرنامج عند الضغط على زر التثبيت مع الحفاظ على البيانات والإعدادات.",
+    "التحديث التلقائي متاح لنسخة التثبيت (Setup) فقط، مع توضيح ذلك في النسخة المحمولة (Portable)."
   ],
-  "setupUrl": "https://github.com/omarsaiidahmed-bit/Balbaa-Auto-Order-System/releases/download/v0.3.0/Balbaa-Auto-Order-System-0.3.0-setup.exe",
-  "portableUrl": "https://github.com/omarsaiidahmed-bit/Balbaa-Auto-Order-System/releases/download/v0.3.0/Balbaa-Auto-Order-System-0.3.0-portable.exe"
+  "setupUrl": "https://github.com/omarsaiidahmed-bit/Balbaa-Auto-Order-System/releases/download/v0.3.1/Balbaa-Auto-Order-System-0.3.1-setup.exe",
+  "portableUrl": "https://github.com/omarsaiidahmed-bit/Balbaa-Auto-Order-System/releases/download/v0.3.1/Balbaa-Auto-Order-System-0.3.1-portable.exe"
 }

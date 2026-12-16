@@ -50,10 +50,10 @@ const has=(m,k)=>m.has(k), num=(m,k)=>m.has(k)?Number(m.get(k)):0;
 
 // ---------- built-in fixed quantities (family 0 normal, 1 RINGER, 2 SODIUM CHLORIDE)
 const FIX=new Map();
-(function(){const add=(s,f)=>s.split(',').forEach(p=>{const[c,q]=p.split(':');if(!FIX.has(c))FIX.set(c,[+q,f])});
-add('6011:100,71245:350,66089:100,76610:100,52128:100,37316:50,36395:100,67309:100,67311:100,67313:100,67314:100,68663:100,67310:100,43638:75,76411:12,71068:100,61702:100,61880:24,65014:24,63188:24,61692:24,61367:24,77882:10,48520:100,71031:100,42414:100,42415:100,64786:100,70671:20,16241:150,16238:120,59879:100,48388:50,23504:10,23505:10,16240:150,69782:100,62018:100,62017:100,62019:100,59473:50,61539:50,61810:50,59737:50,47746:50,73112:50,58669:50,42500:50,71253:50',0);
-add('44318:16,77770:16,79012:20,40588:20,77558:20,11880:20,79013:20,67770:20',1);
-add('48945:20,77769:16,49891:20,49699:20,43464:20,77268:20,49576:20,36044:20,54394:20,71982:20,78252:20,70860:20,38075:20,75609:20',2)})();
+(function(){const add=(s,f)=>s.split(",").forEach(p=>{const[c,q]=p.split(":");if(!FIX.has(c))FIX.set(c,[+q,f])});
+add("6011:100,66089:100,76610:100,52128:100,37316:50,36395:100,67309:100,67311:100,67313:100,67314:100,68663:100,67310:100,43638:75,76411:12,71068:100,61702:100,61880:24,65014:24,63188:24,61692:24,61367:24,77882:10,48520:100,71031:100,42414:100,42415:100,64786:100,70671:20,16241:150,16238:120,59879:100,48388:50,23504:10,23505:10,16240:150,69782:100,62018:100,62017:100,62019:100,59473:50,61539:50,61810:50,59737:50,47746:50,73112:50,58669:50,42500:50,71253:50,71245:350,11780:300,15907:100,23859:100,19352:1000",0);
+add("44318:16,77770:16,79012:20,40588:20,77558:20,11880:20,79013:20,67770:20",1);
+add("48945:20,77769:16,49891:20,49699:20,43464:20,77268:20,49576:20,36044:20,54394:20,71982:20,78252:20,70860:20,38075:20,75609:20",2)})();
 
 const BUILTIN=new Set(FIX.keys());
 // ---------- file recognition (by keyword in the file name, same order as the VBA)
@@ -81,9 +81,11 @@ function calcNeed(m,ex,partial,days=30,np=3){ex=r6(ex);const sum=m.reduce((a,b)=
    else{T=1;w='sold in one month only: keep 1'}
    if(k!==1){T=Math.max(1,Math.round(T*k));if(cap<Infinity)cap=Math.max(1,Math.round(cap*k))}
    const t=Math.min(Math.ceil(r6(T-ex)),cap);
-   return ex>=0.75*T||t<=0?[0,`stock enough (${w}, ${T})`]:[t,`${w} - ${T}`]}
+   const cov = (Number.isFinite(OPTIONS.coveragePct) ? OPTIONS.coveragePct : 75) / 100;
+  return ex>=cov*T||t<=0?[0,`stock enough (${w}, ${T})`]:[t,`${w} - ${T}`]}
   const rate=mon*k,rs=rate.toFixed(1)+' / '+days+'d';
-  if(ex>=0.75*rate)return[0,`stock >= 75% of rate (${rs})`];
+  const cov = (Number.isFinite(OPTIONS.coveragePct) ? OPTIONS.coveragePct : 75) / 100;
+  if(ex>=cov*rate)return[0,`stock >= ${OPTIONS.coveragePct || 75}% of rate (${rs})`];
   const tgt=Math.max(1,Math.floor(rate+0.5)),t=Math.ceil(r6(tgt-ex));
   return t<=0?[0,`stock covers the rate (${rs})`]:[t,`top up to ${tgt} (rate ${rs})`]}
 const close5=n=>{n=Math.ceil(r6(n));return n<=0?0:n===4?5:n<=5?n:5*Math.floor(n/5+0.5)};

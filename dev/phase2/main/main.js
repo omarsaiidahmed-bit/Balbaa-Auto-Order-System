@@ -14,10 +14,129 @@ const { app, BrowserWindow, ipcMain, dialog, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const pipeline = require('./pipeline.js');
+const shortageReport = require('./shortage-report.js');
 
 let win = null;
 let busy = false;
 let lastResult = null; // { buffer, filename, stats }
+
+// ---- Updater state (electron-updater is loaded lazily inside the Electron main process) ----
+// electron-updater creates its singleton on first require and reads app.getVersion(),
+// so it must never be loaded outside a real Electron main process (e.g. plain Node).
+let autoUpdater = null;
+let autoUpdaterEventsBound = false;
+let updaterInitError = null;
+
+function isPortableBuild() {
+  return !!(process.env.PORTABLE_EXECUTABLE_DIR || process.env.PORTABLE_EXECUTABLE_FILE);
+}
+
+function sendToRenderer(channel, payload) {
+  if (win && !win.isDestroyed()) win.webContents.send(channel, payload);
+}
+
+function setUpdater() {
+  if (autoUpdater) return autoUpdater;
+  if (updaterInitError) throw updaterInitError;
+  let mod;
+  try {
+    mod = require('electron-updater');
+    autoUpdater = mod.autoUpdater;
+  } catch (err) {
+    updaterInitError = err;
+    throw err;
+  }
+  autoUpdater.autoDownload = false; // download only after explicit user confirmation
+  autoUpdater.autoInstallOnAppQuit = false; // install only through the "install now" button
+  if (!autoUpdaterEventsBound) {
+    autoUpdaterEventsBound = true;
+    autoUpdater.on('checking-for-update', () => {
+      console.log('[autoUpdater] Checking for update...');
+    });
+    autoUpdater.on('update-available', (info) => {
+      console.log('[autoUpdater] Update available:', info.version);
+    });
+    autoUpdater.on('update-not-available', (info) => {
+      console.log('[autoUpdater] Update not available:', info.version);
+    });
+    autoUpdater.on('error', (err) => {
+      console.error('[autoUpdater] Error:', err && err.message ? err.message : err);
+    });
+    autoUpdater.on('download-progress', (progress) => {
+      const p = {
+        percent: Math.max(0, Math.min(100, Math.round(Number(progress && progress.percent) || 0))),
+        transferred: progress && progress.transferred,
+        total: progress && progress.total,
+        bytesPerSecond: progress && progress.bytesPerSecond
+      };
+      console.log('[autoUpdater] Download progress: ' + p.percent + '%');
+      sendToRenderer('updater:progress', p);
+    });
+    autoUpdater.on('update-downloaded', (info) => {
+      console.log('[autoUpdater] Update downloaded:', info.version);
+    });
+  }
+  return autoUpdater;
+}
+
+function friendlyUpdaterError(err, prefix) {
+  const code = err && err.code ? err.code : 'unknown';
+  const message = err && err.message ? err.message : String(err);
+  let arabicMessage;
+  if (code === 'ERR_UPDATER_CHANNEL_FILE_NOT_FOUND' || /latest\.yml|latest\.yml/i.test(message)) {
+    arabicMessage = 'ملفات التحديث غير متوفرة على الخادم. حاول لاحقًا أو نزّل النسخة الجديدة يدويًا من صفحة الإصدارات.';
+  } else if (code === 'ERR_UPDATER_INVALID_VERSION' || code === 'ERR_UPDATER_LATEST_VERSION_NOT_FOUND') {
+    arabicMessage = 'تعذر قراءة معلومات الإصدار الجديد من الخادم. حاول مرة أخرى لاحقًا.';
+  } else if (/ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ECONNRESET|ETIMEDOUT|ERR_INTERNET_DISCONNECTED|ERR_NAME_NOT_RESOLVED|ERR_NETWORK|net::|socket hang up|network/i.test(code + ' ' + message)) {
+    arabicMessage = 'تعذر الاتصال بالإنترنت. تحقق من الاتصال ثم حاول مرة أخرى.';
+  } else {
+    arabicMessage = 'تعذر إكمال عملية التحديث. حاول مرة أخرى.';
+  }
+  return {
+    ok: false,
+    error: code,
+    message,
+    arabicMessage: prefix ? prefix + ' ' + arabicMessage : arabicMessage,
+    currentVersion: app.getVersion()
+  };
+}
+
+function normalizeReleaseNotes(raw) {
+  if (!raw) return [];
+  const items = Array.isArray(raw)
+    ? raw.map((n) => (n && typeof n === 'object' && 'note' in n ? n.note : n))
+    : [raw];
+  const out = [];
+  for (const item of items) {
+    if (typeof item !== 'string') continue;
+    const text = item
+      .replace(/<br\s*\/?>/gi, '\n')
+      .replace(/<\/(p|li|h\d|div|ul|ol)>/gi, '\n')
+      .replace(/<li[^>]*>/gi, '')
+      .replace(/<[^>]+>/g, '')
+      .replace(/&nbsp;/gi, ' ')
+      .replace(/&amp;/gi, '&')
+      .replace(/&lt;/gi, '<')
+      .replace(/&gt;/gi, '>')
+      .replace(/&quot;/gi, '"')
+      .replace(/&#39;/gi, "'");
+    for (const line of text.split(/\r?\n/)) {
+      const t = line.trim().replace(/^#{1,6}\s+/, '').replace(/^[-*•]\s+/, '');
+      if (t) out.push(t);
+    }
+  }
+  return out;
+}
+
+// Configure autoUpdater once Electron is ready (non-portable builds only).
+function initAutoUpdater() {
+  if (isPortableBuild()) return; // portable builds do not support safe in-app self-update
+  try {
+    setUpdater();
+  } catch (err) {
+    console.error('[balbaa] autoUpdater init failed:', err && err.message ? err.message : err);
+  }
+}
 
 function createWindow() {
   win = new BrowserWindow({
@@ -82,6 +201,7 @@ if (!gotLock) {
 
   app.whenReady().then(() => {
     console.log('[balbaa] electron ready; app version', app.getVersion(), '| electron', process.versions.electron);
+    initAutoUpdater();
     createWindow();
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();
@@ -169,45 +289,93 @@ ipcMain.handle('app:info', () => ({
   chrome: process.versions.chrome,
   node: process.versions.node,
   platform: process.platform,
-  packaged: app.isPackaged
+  packaged: app.isPackaged,
+  portable: isPortableBuild()
 }));
 
-// ---- IPC: check for updates (main-process only; renderer never touches network) ----
-const LATEST_JSON_URL = 'https://raw.githubusercontent.com/omarsaiidahmed-bit/Balbaa-Auto-Order-System/main/latest.json';
+// ---- IPC: standalone shortage report (independent of the order pipeline) --
+shortageReport.registerShortageReport(ipcMain, {
+  dialog,
+  app,
+  getWindow: () => win
+});
 
-const GITHUB_HOST = 'github.com';
-const GITHUB_REPO_PATH = '/omarsaiidahmed-bit/Balbaa-Auto-Order-System';
-const RELEASE_DOWNLOAD_PREFIX = GITHUB_REPO_PATH + '/releases/download/';
+// ---- IPC: auto-updater (electron-updater) ----
+const PORTABLE_UPDATE_MSG = 'النسخة المحمولة (Portable) لا تدعم التحديث التلقائي. التحديث التلقائي متاح فقط لنسخة التثبيت (Setup)؛ يمكنك تنزيل الإصدار الجديد يدويًا من صفحة الإصدارات.';
 
-let validatedUrls = { setup: null, portable: null };
-let validatedVersion = null;
-
-function isValidGithubReleaseDownloadUrl(url, expectedVersion, type) {
-  try {
-    const u = new URL(url);
-    if (u.protocol !== 'https:') return false;
-    if (u.username || u.password) return false;
-    if (u.hostname !== GITHUB_HOST) return false;
-    if (u.port) return false;
-    if (u.search) return false;
-    if (u.hash) return false;
-    
-    const expectedPrefix = RELEASE_DOWNLOAD_PREFIX + 'v' + expectedVersion + '/';
-    if (!u.pathname.startsWith(expectedPrefix)) return false;
-    
-    const filename = u.pathname.slice(expectedPrefix.length);
-    if (!filename) return false;
-    
-    const expectedFilename = type === 'setup'
-      ? 'Balbaa-Auto-Order-System-' + expectedVersion + '-setup.exe'
-      : 'Balbaa-Auto-Order-System-' + expectedVersion + '-portable.exe';
-    
-    return filename === expectedFilename;
-  } catch (e) {
-    return false;
+// Check for updates using electron-updater (uses GitHub releases via publish config)
+ipcMain.handle('updater:check', async () => {
+  const current = app.getVersion();
+  if (isPortableBuild()) {
+    return {
+      ok: true,
+      portable: true,
+      supported: false,
+      currentVersion: current,
+      latestVersion: current,
+      updateAvailable: false,
+      upToDate: false,
+      behind: false,
+      notes: [],
+      message: PORTABLE_UPDATE_MSG
+    };
   }
-}
+  try {
+    const updater = setUpdater();
+    const result = await updater.checkForUpdates();
+    if (!result || !result.updateInfo) {
+      return { ok: true, portable: false, supported: true, currentVersion: current, latestVersion: current, updateAvailable: false, upToDate: true, behind: false, notes: [] };
+    }
+    const info = result.updateInfo;
+    const latest = info.version;
+    const cmp = compareSemverStrict(latest, current);
+    return {
+      ok: true,
+      portable: false,
+      supported: true,
+      currentVersion: current,
+      latestVersion: latest,
+      updateAvailable: cmp === 1,
+      upToDate: cmp === 0,
+      behind: cmp === -1,
+      notes: normalizeReleaseNotes(info.releaseNotes)
+    };
+  } catch (err) {
+    return friendlyUpdaterError(err);
+  }
+});
 
+// Download the update after user confirmation (electron-updater handles the installer artifacts)
+ipcMain.handle('updater:download', async () => {
+  if (isPortableBuild()) {
+    return { ok: false, portable: true, error: 'PORTABLE_NOT_SUPPORTED', arabicMessage: PORTABLE_UPDATE_MSG, message: PORTABLE_UPDATE_MSG };
+  }
+  try {
+    const updater = setUpdater();
+    await updater.downloadUpdate();
+    return { ok: true };
+  } catch (err) {
+    return friendlyUpdaterError(err, 'فشل تنزيل التحديث.');
+  }
+});
+
+// Install update (quit, run silent installer, relaunch)
+ipcMain.handle('updater:install', async () => {
+  if (isPortableBuild()) {
+    return { ok: false, portable: true, error: 'PORTABLE_NOT_SUPPORTED', arabicMessage: PORTABLE_UPDATE_MSG, message: PORTABLE_UPDATE_MSG };
+  }
+  try {
+    const updater = setUpdater();
+    // isSilent=true + isForceRunAfter=true: NSIS assisted installer installs silently
+    // and relaunches the updated app automatically (required for non-oneClick installers).
+    updater.quitAndInstall(true, true);
+    return { ok: true };
+  } catch (err) {
+    return friendlyUpdaterError(err, 'تعذر بدء تثبيت التحديث.');
+  }
+});
+
+// Semver comparison helper (kept for version comparison)
 function parseSemver(v) {
   const m = String(v).match(/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/);
   if (!m) return null;
@@ -261,75 +429,3 @@ function compareSemverStrict(a, b) {
   }
   return 0;
 }
-
-function validateNotes(value) {
-  if (value === undefined || value === null) return [];
-  if (!Array.isArray(value)) return null;
-  for (const n of value) {
-    if (typeof n !== 'string') return null;
-  }
-  return value;
-}
-
-ipcMain.handle('updater:check', async () => {
-  const current = app.getVersion();
-  validatedUrls = { setup: null, portable: null };
-  validatedVersion = null;
-  try {
-    const res = await fetch(LATEST_JSON_URL, { signal: AbortSignal.timeout(10000) });
-    if (!res.ok) {
-      return { ok: false, error: 'http_' + res.status, currentVersion: current };
-    }
-    const data = await res.json();
-
-    const latest = String(data.version || '').trim();
-    if (!latest || !parseSemver(latest)) {
-      return { ok: false, error: 'invalid_version', currentVersion: current };
-    }
-
-    const notes = validateNotes(data.notes);
-    if (notes === null) {
-      return { ok: false, error: 'invalid_notes', currentVersion: current };
-    }
-
-    if (!data.setupUrl || !isValidGithubReleaseDownloadUrl(String(data.setupUrl), latest, 'setup')) {
-      return { ok: false, error: 'invalid_setup_url', currentVersion: current };
-    }
-    if (!data.portableUrl || !isValidGithubReleaseDownloadUrl(String(data.portableUrl), latest, 'portable')) {
-      return { ok: false, error: 'invalid_portable_url', currentVersion: current };
-    }
-
-    const setupUrl = String(data.setupUrl);
-    const portableUrl = String(data.portableUrl);
-    validatedUrls = { setup: setupUrl, portable: portableUrl };
-    validatedVersion = latest;
-
-    const cmp = compareSemverStrict(latest, current);
-    return {
-      ok: true,
-      currentVersion: current,
-      latestVersion: latest,
-      updateAvailable: cmp === 1,
-      upToDate: cmp === 0,
-      behind: cmp === -1,
-      setupUrl: setupUrl,
-      portableUrl: portableUrl,
-      notes: notes
-    };
-  } catch (err) {
-    return { ok: false, error: err && err.code ? err.code : 'unknown', currentVersion: current, message: err && err.message ? err.message : String(err) };
-  }
-});
-
-ipcMain.handle('updater:download', async (_evt, { type } = {}) => {
-  if (type !== 'setup' && type !== 'portable') {
-    return { ok: false, error: 'invalid_type' };
-  }
-  const url = validatedUrls[type];
-  const version = validatedVersion;
-  if (!url || !version || !isValidGithubReleaseDownloadUrl(url, version, type)) {
-    return { ok: false, error: 'no_url' };
-  }
-  await shell.openExternal(url);
-  return { ok: true };
-});

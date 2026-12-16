@@ -1,6 +1,6 @@
 {
   "name": "balbaa-desktop",
-  "version": "0.2.2",
+  "version": "0.3.1",
   "private": true,
   "description": "Balbaa branch shortages desktop application (Electron) — Phase 2 foundation. Calculation engine + Excel output from Phase 1 (unmodified).",
   "main": "main/main.js",
@@ -10,6 +10,7 @@
     "dist": "electron-builder"
   },
   "dependencies": {
+    "electron-updater": "^6.1.7",
     "exceljs": "4.4.0",
     "xlsx": "0.18.5"
   },
@@ -34,7 +35,9 @@
       {
         "from": "resources/engine/",
         "to": "engine/",
-        "filter": ["**/*"]
+        "filter": [
+          "**/*"
+        ]
       }
     ],
     "asar": true,
@@ -57,6 +60,14 @@
       ],
       "icon": "../../assets/icon.ico",
       "requestedExecutionLevel": "asInvoker"
+    },
+    "releaseInfo": {
+      "releaseNotesFile": "../../release_notes_v0.3.1.md"
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "omarsaiidahmed-bit",
+      "repo": "Balbaa-Auto-Order-System"
     }
   }
 }
